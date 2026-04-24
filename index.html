@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>麋鹿性偏好测试·终极爆款版</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+body{margin:0;font-family:"Helvetica Neue";background:linear-gradient(135deg,#f8d3ff,#ffd6e7);} 
+#home{position:relative;height:100vh}
+#home img{width:100%;height:100%;object-fit:cover}
+.overlay{position:absolute;top:0;left:0;width:100%;height:100%;background:linear-gradient(rgba(0,0,0,0.2),rgba(0,0,0,0.6))}
+.center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:#fff}
+.button{background:#ff4d88;color:#fff;padding:14px 26px;border-radius:30px;margin-top:20px;cursor:pointer;text-align:center}
+.container{max-width:480px;margin:auto;padding:16px}
+.question{background:#fff;margin-bottom:16px;padding:14px;border-radius:12px}
+.options{display:flex;flex-direction:column;gap:10px}
+.options label{display:flex;align-items:center;padding:14px;background:#ffe4ef;border-radius:12px;transition:all .2s;cursor:pointer}
+.options label:hover{transform:scale(1.02)}
+.options label:has(input:checked){background:#ffd1e6;transform:scale(1.04);box-shadow:0 4px 12px rgba(255,77,136,0.3)}
+.options input{margin-right:10px}
+.tag{display:inline-block;background:#ff4d88;color:#fff;padding:6px 12px;border-radius:20px;margin:4px}
+.resultCard{background:#fff;border-radius:16px;padding:16px;box-shadow:0 8px 20px rgba(0,0,0,0.08)}
+.hook{margin-top:16px;font-weight:bold;color:#ff2d75}
+</style>
+</head>
+<body>
+
+<div id="home">
+  <img src="cover.jpg">
+  <div class="overlay"></div>
+  <div class="center">
+    <h1>麋鹿性偏好测试</h1>
+    <p>你隐藏的亲密偏好，正在被一点点看见</p>
+    <div class="button" onclick="start()">开始测试</div>
+  </div>
+</div>
+
+<div id="quiz" class="container" style="display:none"></div>
+
+<div id="result" class="container" style="display:none">
+  <div id="capture" class="resultCard">
+    <canvas id="chart"></canvas>
+    <div id="tags"></div>
+    <div id="analysis"></div>
+    <div class="hook" id="hook"></div>
+  </div>
+  <div class="button" onclick="saveImage()">保存结果截图</div>
+</div>
+
+<script>
+const dims=["探索欲","掌控感","依赖度","刺激感","边界感","幻想度","表达欲","安全感","节奏","敏感度"];
+
+const questions=[
+"你更容易被哪种靠近方式打动？",
+"当气氛变得暧昧时你会？",
+"面对主动靠近的人你更可能？",
+"你更在意互动中的哪一点？",
+"你对节奏的掌控更倾向？",
+"当关系升温时你通常？",
+"你如何看待暧昧阶段？",
+"你更容易沉浸在哪种氛围？",
+"你对未知体验的态度？",
+"你更依赖哪种连接？",
+"当被注视时你的反应？",
+"你更倾向哪种推进方式？",
+"你如何表达喜欢？",
+"你更容易被什么触动？",
+"你对边界的理解？",
+"你更偏好哪种关系节奏？",
+"你对控制与被控制？",
+"你更关注什么细节？",
+"你在关系中的状态？",
+"你如何面对内心欲望？"
+];
+
+const opts=[
+["慢慢靠近","突然拉近","试探互动","保持距离"],
+["顺势投入","轻微后退","观察对方","转移注意"],
+["回应甚至加深","保持克制","模糊处理","回避"],
+["情绪流动","身体反应","氛围张力","对方反馈"],
+["自己掌控","对方引导","随机变化","回避控制"],
+["逐渐沉浸","理性分析","情绪波动","保持抽离"],
+["享受过程","保持清醒","略带防备","不太参与"],
+["暧昧拉扯","温柔靠近","情绪共振","理性互动"],
+["高度好奇","适度接受","谨慎尝试","抗拒变化"],
+["情绪依赖","身体连接","精神共鸣","独立为主"],
+["紧张兴奋","微微回避","自然回应","不在意"],
+["主动推进","缓慢发展","随缘变化","避免推进"],
+["直接表达","暗示表达","行为体现","隐藏自己"],
+["眼神互动","触碰瞬间","语言细节","气氛变化"],
+["清晰明确","灵活调整","模糊界限","避免讨论"],
+["慢热递进","自然流动","快速升温","断续变化"],
+["偏向掌控","接受被引导","来回切换","避免参与"],
+["细节动作","情绪变化","环境氛围","整体感觉"],
+["投入其中","保持平衡","情绪起伏","抽离观察"],
+["面对探索","理性压制","偶尔释放","刻意忽略"]
+];
+
+function start(){home.style.display='none';quiz.style.display='block';render();}
+
+function render(){
+  const quiz=document.getElementById('quiz');
+  quiz.innerHTML="";
+  questions.forEach((q,i)=>{
+    let d=document.createElement('div');
+    d.className='question';
+    d.innerHTML=`<p>${i+1}. ${q}</p><div class="options"></div>`;
+    let optBox=d.querySelector('.options');
+    opts[i].forEach((o,j)=>{
+      optBox.innerHTML+=`<label><input type="radio" name="q${i}" value="${j}"><span>${o}</span></label>`;
+    });
+    quiz.appendChild(d);
+  });
+  quiz.innerHTML+=`<div class="button" onclick="calc()">提交</div>`;
+}
+
+function calc(){
+  let s=Array(10).fill(0);
+  let unanswered=[];
+  for(let i=0;i<20;i++){
+    let v=document.querySelector(`input[name=q${i}]:checked`);
+    if(!v){unanswered.push(i+1);}else{s[i%10]+=parseInt(v.value)}
+  }
+  if(unanswered.length>0){
+    alert("请完成所有题目\n未完成："+unanswered.join(", "));
+    document.querySelector(`input[name=q${unanswered[0]-1}]`).scrollIntoView({behavior:'smooth'});
+    return;
+  }
+  show(s);
+}
+
+function buildAnalysis(s,danger){
+  const traits=[];
+  if(s[0]>5) traits.push("你对未知有明显的好奇心"); else traits.push("你更偏向稳定范围内的连接");
+  if(s[1]>5) traits.push("你习惯掌控节奏"); else traits.push("你更顺势而动");
+  if(s[2]>5) traits.push("你容易产生情感依附"); else traits.push("你保持情感距离");
+  if(s[3]>5) traits.push("你容易沉浸在新鲜刺激中"); else traits.push("你更重视稳定感");
+
+  const contradictions=[];
+  if(s[1]>5 && s[2]<3) contradictions.push("你看起来掌控，但有时更容易动摇");
+  if(s[0]>5 && s[4]<3) contradictions.push("你渴望探索，却更容易被突破边界");
+
+  const secrets=[];
+  if(s[2]>5) secrets.push("你不太主动，但期待被看穿");
+  if(s[5]>5) secrets.push("你有些想法从不说出口");
+
+  const warnings=[];
+  if(s[4]<3) warnings.push("你容易在氛围中降低边界");
+  if(s[3]>5) warnings.push("你可能忽略长期稳定");
+
+  let type = s[0]>5 && s[1]>5 ? "🔥隐性掌控探索者" : "🌙感知型";
+
+  return `你呈现出一种“${type}”。${traits.join("，")}。
+
+⚠️ 内在矛盾：${contradictions.join("；")||"无明显冲突"}
+🔍 潜在倾向：${secrets.join("；")||"较为外显"}
+⚡ 关系提醒：${warnings.join("；")||"暂无明显风险"}
+
+关系风格：${s[8]>5?"推进型":"慢热型"}
+欲望模式：${s[3]>5?"刺激驱动":"情绪驱动"}
+
+危险值：${danger}%`;
+}
+
+function show(s){
+  quiz.style.display='none';result.style.display='block';
+  new Chart(document.getElementById('chart'),{type:'radar',data:{labels:dims,datasets:[{data:s}]}});
+
+  let danger=Math.min(100,Math.round(s.reduce((a,b)=>a+b)*2));
+
+  document.getElementById('analysis').innerText=buildAnalysis(s,danger);
+
+  const hooks=[
+    "你以为你在选择关系，其实是你的模式在选择你",
+    "你不是没有边界，只是在某些人面前你选择放下",
+    "真正影响你的，从来不是对方，而是你自己的反应方式"
+  ];
+  document.getElementById('hook').innerText = hooks[Math.floor(Math.random()*hooks.length)];
+}
+
+function saveImage(){
+  html2canvas(document.getElementById('capture')).then(canvas=>{
+    const link=document.createElement('a');
+    link.download='result.png';
+    link.href=canvas.toDataURL();
+    link.click();
+  });
+}
+</script>
+
+</body>
+</html>
